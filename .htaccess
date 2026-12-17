@@ -1,0 +1,60 @@
+# ShortLink by Monir Hasan — Apache / LiteSpeed configuration
+# Copyright (c) 2026 Monir Hasan. All rights reserved.
+# Updates: https://monirimonetizeit.com/index.php
+DirectoryIndex index.php
+Options -Indexes -MultiViews
+
+RewriteEngine On
+
+# Optional HTTPS redirect: enable only after SSL works in cPanel.
+# RewriteCond %{HTTPS} !=on
+# RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Deny browser access to data, documentation, and hidden files.
+# .well-known validation files such as pki-validation remain accessible.
+<FilesMatch "(^\.|\.(?:json|md)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Clean, same-origin API endpoints.
+RewriteRule ^api/(shorten|stats)/?$ api.php?action=$1 [L,QSA]
+RewriteRule ^api/?$ api.php [L,QSA]
+
+# Serve the application at the installation root, including subdirectories.
+RewriteRule ^$ index.php [L]
+
+# Preserve existing static files and directories.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Resolve clean one-segment short URLs such as /abc12 or /my-offer.
+RewriteRule ^([a-z0-9_-]+)/?$ api.php?code=$1 [L,QSA]
+
+# Do not return the homepage for unknown nested paths.
+RewriteRule ^ - [R=404,L]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), geolocation=(), microphone=()"
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 day"
+    ExpiresByType text/javascript "access plus 1 day"
+    ExpiresByType application/javascript "access plus 1 day"
+    ExpiresByType image/png "access plus 1 week"
+    ExpiresByType image/jpeg "access plus 1 week"
+    ExpiresByType image/gif "access plus 1 week"
+    ExpiresByType image/svg+xml "access plus 1 week"
+</IfModule>
